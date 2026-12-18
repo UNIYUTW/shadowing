@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎧 聽力測驗 · Best reply</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e5e2da;--acc:#2f6f5e;--ok:#1f7a3f;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--card:#20242a;--ink:#e8e6e1;--mute:#9aa0a8;--line:#333840;--acc:#6fc2a8;--ok:#5ccf86;--bad:#ff7b6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif}
+header{padding:14px 16px 4px;text-align:center}h1{font-size:20px;margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px 10px 0;font-size:13px}
+nav a{padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:inherit;text-decoration:none}
+main{max-width:640px;margin:0 auto;padding:10px 14px 40px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:8px 0}
+select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:38px}
+button{cursor:pointer}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:10px}
+.meta{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.play{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px}
+.opt.ok{border-color:var(--ok);color:var(--ok);font-weight:600}.opt.bad{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.rev{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.rev .en{font-weight:600}.rev .zh{color:var(--mute)}.tip{background:rgba(47,111,94,.08);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:15px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+#score{text-align:center;font-size:14px;color:var(--mute);margin-top:8px}
+#vnote{font-size:13px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<header><h1>🎧 聽力測驗 · Choose the best reply</h1>
+<div style="font-size:13px;color:var(--mute)">先聽（句子隱藏、播兩次），再選最佳回應。選完才顯示原句與解析。</div></header>
+<nav><a href="./">🎙 跟讀頁</a><a href="https://claude.ai/artifact/Q4UPuWHGqd984r2xYSAnb9" target="_blank" rel="noopener">📘 B1+ 課本</a><a href="https://claude.ai/artifact/GXVxvHHkTfJPyFTXJijaMr" target="_blank" rel="noopener">🎤 Speaking 學習檔</a></nav>
+<main>
+<div class="bar">
+<select id="set" aria-label="題組"></select>
+<select id="voice" aria-label="聲音"></select>
+<select id="rate" aria-label="語速"><option value="0.8">慢 0.8×</option><option value="0.95" selected>正常 0.95×</option><option value="1.1">快 1.1×</option></select>
+</div>
+<p id="vnote"></p>
+<div class="card" id="q"></div>
+<div id="score"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SETS=[
+{id:'1218',name:'12/18 Test Unit 6 Part 1＋白板',items:[
+{s:"I went to see the new film at the cinema last night.",o:["Definitely, it's much better than I expected.","What did you think of it?","How amazing!"],a:1,zh:"我昨晚去電影院看了那部新電影。",tip:"對方只說「去看了」，還沒說好不好看，最自然是先問感想：What did you think of it?",src:"仿題"},
+{s:"What should I take to the dinner party at my friend's house?",o:["That's really nice of you!","Flowers are always a good idea.","I'm sure they'd like that."],a:1,zh:"去朋友家吃晚餐，我該帶什麼？",tip:"What should I take…? 是問建議 → 回答一個建議：Flowers are always a good idea.",src:"仿題"},
+{s:"Do you think I should visit Gozo this weekend?",o:["I can't believe it.","If I were you, I'd go there.","How can I help?"],a:1,zh:"你覺得我這週末該去 Gozo 嗎？",tip:"Do you think I should…? 問意見 → If I were you, I'd…（如果我是你，我會…）給建議。",src:"仿題"},
+{s:"Do you think I should take the job in London?",o:["That's brilliant!","I know exactly what you mean.","It's probably worth thinking about."],a:2,zh:"你覺得我該接倫敦那份工作嗎？",tip:"重大決定還沒做 → It's probably worth thinking about.（值得好好考慮）。That's brilliant! 用在好消息。",src:"仿題"},
+{s:"I've just won a free trip to Paris!",o:["It's not a good idea.","You're kidding!","What would you do?"],a:1,zh:"我剛贏了一趟免費的巴黎之旅！",tip:"聽到驚人的好消息 → You're kidding!（不會吧！真的假的！）",src:"仿題"},
+{s:"I think German is more interesting to learn than Russian.",o:["It's much better to learn Russian.","I don't believe it! Russian is useful.","That's true. German is fun."],a:2,zh:"我覺得學德文比學俄文有趣。",tip:"同意對方 → That's true.＋補一句理由。A 是在反駁，B 的 I don't believe it! 用在驚人消息，不用在意見。",src:"仿題"},
+{s:"My bus was late again, so I missed the start of my class.",o:["How annoying!","So what do you need?","It's a good idea to give it a try."],a:0,zh:"我的公車又遲到了，所以錯過了上課開頭。",tip:"對方抱怨倒楣的事 → How annoying!（真煩！）表示同情。",src:"仿題"},
+{s:"You should definitely use public transport in the city.",o:["Seriously?","Me too.","Why not?"],a:0,zh:"你在市區一定要搭大眾運輸。",tip:"老師 12/18 白板答案：對強烈建議表示驚訝／懷疑 → Seriously?",src:"老師白板 ✅"},
+{s:"You shouldn't park here!",o:["Why not?","Me neither!","So do I."],a:0,zh:"你不該停在這裡！",tip:"對否定句（shouldn't）追問原因 → Why not?　對方會答 Because it's illegal!",src:"老師白板 ✅"},
+{s:"I don't like pizza.",o:["Me too!","So do I!","Me neither!"],a:2,zh:"我不喜歡披薩。",tip:"否定句附和 → Me neither! / Neither do I!（不能說 Me too）",src:"老師白板 ✅"},
+{s:"I like pizza.",o:["Me too!","Neither do I!","Me neither!"],a:0,zh:"我喜歡披薩。",tip:"肯定句附和 → Me too! / So do I!",src:"老師白板 ✅"}
+]}];
+let S={set:'1218',i:0,voice2:'',rate:'0.95',res:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('lsn')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('lsn',JSON.stringify(S))}catch(e){}}
+const synth=window.speechSynthesis;
+function fillVoices(){if(!synth)return;const vs=synth.getVoices(),nm=l=>(l||'').replace('_','-');
+ const M=/\b(daniel|arthur|oliver|george|harry|ryan|thomas|male|alex|fred|tom|aaron|evan|nathan|reed|rocko|eddy|ralph|albert|guy|eric|andrew|brian|roger|malcolm|jamie|lee|gordon)\b/i,F=/\b(kate|serena|stephanie|martha|libby|sonia|maisie|female|samantha|allison|ava|susan|zoe|nicky|victoria|karen|moira|tessa|flo|sandy|shelley|jenny|aria|emma|joanna|fiona|catherine|hazel|lily|olivia|chloe|isla|sophie|amy|mia|natasha)\b/i;
+ const rk=v=>{const u=(v.voiceURI+v.name).toLowerCase();return (/premium/.test(u)?5:/enhanced/.test(u)?4:/google|natural|neural/.test(u)?3:/compact/.test(u)?0:1)+(/serena|martha|kate|stephanie|libby|sonia|samantha|ava|uk english female|google us english/i.test(v.name)?1:0)};
+ const BAD=/\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|good news|bahh|bells|boing|bubbles|cellos|jester|junior|organ|superstar|trinoids|whisper|wobble|zarvox|ralph|fred|kathy)\b/i;
+ const g=v=>/google us english$/i.test(v.name)?'f':F.test(v.name)?'f':M.test(v.name)?'m':'';const en=vs.filter(v=>/^en/i.test(nm(v.lang)));
+ const sl=[['en-GB','f','🇬🇧 英式女聲'],['en-GB','m','🇬🇧 英式男聲'],['en-US','f','🇺🇸 美式女聲'],['en-US','m','🇺🇸 美式男聲']];
+ const vsel=$('voice');vsel.innerHTML='';const og1=document.createElement('optgroup');og1.label='推薦';vsel.appendChild(og1);
+ sl.forEach(([L,G,lab])=>{const c=en.filter(v=>nm(v.lang)===L&&g(v)===G&&!BAD.test(v.name)).sort((a,b)=>rk(b)-rk(a));const o=document.createElement('option');
+  if(c[0]){o.value=c[0].voiceURI;o.textContent=lab+'（'+c[0].name.replace(/\s*\((enhanced|premium|compact)\)/i,'')+'）'}else{o.disabled=true;o.value='';o.textContent=lab+'（這台裝置沒有）'}og1.appendChild(o)});
+ const og2=document.createElement('optgroup');og2.label='全部英文聲音';vsel.appendChild(og2);
+ en.slice().sort((a,b)=>(BAD.test(a.name)-BAD.test(b.name))||nm(a.lang).localeCompare(nm(b.lang))||rk(b)-rk(a)).forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=(nm(v.lang)==='en-GB'?'🇬🇧 ':nm(v.lang)==='en-US'?'🇺🇸 ':'')+v.name+(g(v)==='f'?' · 女':g(v)==='m'?' · 男':'')+'（'+nm(v.lang)+'）';og2.appendChild(o)});
+ const ok=x=>x&&[...vsel.options].some(o=>o.value===x&&!o.disabled);
+ if(ok(S.voice2))vsel.value=S.voice2;else{const f=[...vsel.options].find(o=>o.value&&!o.disabled);if(f)vsel.value=f.value}
+ const gbf=og1.children[0];$('vnote').textContent=gbf&&gbf.disabled?'這台裝置沒有英式女聲。Mac：系統設定 › 輔助使用 › 朗讀內容 › 系統聲音 › 管理聲音，下載 Serena 或 Kate；iPhone：設定 › 輔助使用 › 朗讀內容 › 聲音 › 英文（英國），下載 Serena／Martha。Chrome 可選 Google UK English Female。':'';}
+if(synth){fillVoices();synth.onvoiceschanged=fillVoices;setTimeout(fillVoices,800)}
+$('voice').onchange=e=>{S.voice2=e.target.value;save()};
+$('rate').value=S.rate;$('rate').onchange=e=>{S.rate=e.target.value;save()};
+function speak(t,n){if(!synth)return;synth.cancel();const vs=synth.getVoices();let k=0;
+ const one=()=>{const u=new SpeechSynthesisUtterance(t);const v=vs.find(x=>x.voiceURI===$('voice').value);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';u.rate=+S.rate;
+  u.onend=()=>{k++;if(k<n)setTimeout(one,1200)};synth.speak(u)};one()}
+const SEL=$('set');SETS.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;SEL.appendChild(o)});
+if(!SETS.find(s=>s.id===S.set))S.set=SETS[0].id;SEL.value=S.set;
+SEL.onchange=()=>{S.set=SEL.value;S.i=0;save();draw()};
+const cur=()=>SETS.find(s=>s.id===S.set);
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function draw(){const st=cur(),it=st.items[S.i],key=S.set+':'+S.i,r=S.res[key];
+ let h='<div class="meta"><span>第 '+(S.i+1)+' / '+st.items.length+' 題</span><span class="badge">'+it.src+'</span></div>';
+ h+='<div class="play"><button class="pri" id="p2">▶︎ 播放（兩次）</button><button id="p1">↻ 再聽一次</button></div>';
+ it.o.forEach((o,j)=>{let c='opt';if(r!==undefined){if(j===it.a)c+=' ok';else if(j===r)c+=' bad'}h+='<button class="'+c+'" data-j="'+j+'">'+'ABC'[j]+'　'+esc(o)+'</button>'});
+ if(r!==undefined)h+='<div class="rev"><div>'+(r===it.a?'✅ 答對了！':'❌ 正確答案：'+'ABC'[it.a])+'</div><div class="en">🔊 '+esc(it.s)+'</div><div class="zh">'+it.zh+'</div><div class="tip">💡 '+it.tip+'</div></div>';
+ h+='<div class="bar" style="margin-top:14px"><button id="pv">← 上一題</button><button id="nx">下一題 →</button><button id="rs">重新作答本組</button></div>';
+ $('q').innerHTML=h;
+ $('p2').onclick=()=>speak(it.s,2);$('p1').onclick=()=>speak(it.s,1);
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(S.res[key]!==undefined)return;S.res[key]=+b.dataset.j;save();draw();speak(it.s,1)});
+ $('pv').onclick=()=>{if(S.i>0){S.i--;save();draw()}};$('nx').onclick=()=>{if(S.i<st.items.length-1){S.i++;save();draw()}};
+ $('rs').onclick=()=>{st.items.forEach((_,j)=>delete S.res[S.set+':'+j]);S.i=0;save();draw()};
+ let done=0,okc=0;st.items.forEach((x,j)=>{const v=S.res[S.set+':'+j];if(v!==undefined){done++;if(v===x.a)okc++}});
+ $('score').textContent='本組進度：已答 '+done+' / '+st.items.length+'　答對 '+okc+' 題'}
+draw();
+</script>
+</body>
+</html>
